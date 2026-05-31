@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Empire of Reselling</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --gold: #FFD000; --gold-dim: #b89500;
+    --bg: #0a0a0a; --bg2: #111111; --bg3: #1a1a1a;
+    --border: #2a2a2a; --text: #f0f0f0; --text-dim: #888;
+  }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Barlow', sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9999; opacity: 0.35;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  }
+
+  /* NAV */
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 0 2rem; height: 64px; background: rgba(10,10,10,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; letter-spacing: 0.05em; color: var(--gold); text-decoration: none; }
+  .nav-logo span { color: var(--text); }
+  nav ul { display: flex; gap: 2rem; list-style: none; }
+  nav ul a { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); text-decoration: none; transition: color 0.2s; }
+  nav ul a:hover { color: var(--gold); }
+  .nav-cta { background: var(--gold); color: #000 !important; padding: 8px 18px; border-radius: 4px; font-weight: 700 !important; }
+  .nav-cta:hover { opacity: 0.85; color: #000 !important; }
+
+  /* CART BUTTON */
+  .cart-btn { position: relative; background: none; border: 1px solid var(--border); color: var(--text); width: 42px; height: 42px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; transition: border-color 0.2s; }
+  .cart-btn:hover { border-color: var(--gold); }
+  .cart-count { position: absolute; top: -6px; right: -6px; background: var(--gold); color: #000; font-size: 0.65rem; font-weight: 700; width: 18px; height: 18px; border-radius: 50%; display: none; align-items: center; justify-content: center; }
+  .cart-count.show { display: flex; }
+
+  /* CART DRAWER */
+  .cart-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; }
+  .cart-overlay.open { display: block; }
+  .cart-drawer { position: fixed; top: 0; right: -420px; width: 400px; max-width: 95vw; height: 100vh; background: var(--bg2); border-left: 1px solid var(--border); z-index: 201; display: flex; flex-direction: column; transition: right 0.3s ease; }
+  .cart-drawer.open { right: 0; }
+  .cart-drawer-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .cart-drawer-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; letter-spacing: 0.05em; color: var(--gold); }
+  .cart-close { background: none; border: 1px solid var(--border); color: var(--text-dim); width: 32px; height: 32px; border-radius: 4px; cursor: pointer; font-size: 1rem; transition: all 0.2s; }
+  .cart-close:hover { border-color: var(--gold); color: var(--gold); }
+  .cart-items { flex: 1; overflow-y: auto; padding: 1rem 1.5rem; }
+  .cart-empty { text-align: center; padding: 3rem 1rem; color: var(--text-dim); }
+  .cart-empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+  .cart-empty p { font-size: 0.9rem; line-height: 1.6; }
+  .cart-item { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; margin-bottom: 0.75rem; position: relative; }
+  .cart-item-name { font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; padding-right: 24px; }
+  .cart-item-offer { font-size: 0.85rem; color: var(--gold); font-weight: 700; margin-bottom: 4px; }
+  .cart-item-status { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; padding: 3px 10px; border-radius: 20px; }
+  .status-pending { background: rgba(255,180,0,0.1); color: #ffb400; border: 1px solid rgba(255,180,0,0.2); }
+  .status-approved { background: rgba(60,200,100,0.1); color: #4cd680; border: 1px solid rgba(60,200,100,0.2); }
+  .cart-item-remove { position: absolute; top: 10px; right: 10px; background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 1rem; line-height: 1; transition: color 0.2s; }
+  .cart-item-remove:hover { color: #ff5050; }
+  .cart-footer { padding: 1.25rem 1.5rem; border-top: 1px solid var(--border); }
+  .cart-total { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+  .cart-total-label { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); }
+  .cart-total-val { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; color: var(--gold); }
+  .cart-locked-msg { background: rgba(255,180,0,0.08); border: 1px solid rgba(255,180,0,0.2); border-radius: 6px; padding: 10px 14px; margin-bottom: 1rem; font-size: 0.8rem; color: #ffb400; line-height: 1.5; }
+  .unlock-row { display: flex; gap: 8px; margin-bottom: 1rem; }
+  .unlock-input { flex: 1; background: var(--bg3); border: 1px solid var(--border); color: var(--text); font-family: 'Barlow', sans-serif; font-size: 0.9rem; padding: 10px 12px; border-radius: 4px; outline: none; transition: border-color 0.2s; }
+  .unlock-input:focus { border-color: var(--gold); }
+  .unlock-btn { background: var(--bg3); border: 1px solid var(--border); color: var(--text); font-family: 'Barlow', sans-serif; font-size: 0.8rem; font-weight: 700; padding: 10px 16px; border-radius: 4px; cursor: pointer; white-space: nowrap; transition: all 0.2s; }
+  .unlock-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .checkout-btn { width: 100%; background: var(--gold); color: #000; font-family: 'Barlow', sans-serif; font-size: 0.9rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 14px; border: none; border-radius: 4px; cursor: pointer; transition: opacity 0.2s; }
+  .checkout-btn:hover { opacity: 0.88; }
+  .checkout-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* UNLOCK MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 300; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 2rem; max-width: 400px; width: 90%; text-align: center; position: relative; }
+  .modal-box::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent); border-radius: 12px 12px 0 0; }
+  .modal-icon { font-size: 3rem; margin-bottom: 1rem; }
+  .modal-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; color: var(--gold); margin-bottom: 0.5rem; }
+  .modal-text { font-size: 0.9rem; color: var(--text-dim); line-height: 1.6; margin-bottom: 1.5rem; }
+  .modal-close-btn { background: var(--gold); color: #000; border: none; font-family: 'Barlow', sans-serif; font-weight: 700; font-size: 0.9rem; padding: 12px 28px; border-radius: 4px; cursor: pointer; }
+
+  /* HERO */
+  .hero { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 120px 2rem 80px; position: relative; overflow: hidden; }
+  .hero-bg { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 50% at 70% 50%, rgba(255,208,0,0.07) 0%, transparent 70%), radial-gradient(ellipse 40% 60% at 20% 80%, rgba(255,208,0,0.04) 0%, transparent 60%); }
+  .hero-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,208,0,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,208,0,0.04) 1px, transparent 1px); background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 20%, transparent 100%); }
+  .hero-content { position: relative; max-width: 900px; }
+  .hero-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gold); border: 1px solid rgba(255,208,0,0.3); padding: 6px 14px; border-radius: 2px; margin-bottom: 1.5rem; animation: fadeUp 0.6s ease both; }
+  .hero-tag::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+  h1 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(4rem, 12vw, 10rem); line-height: 0.9; letter-spacing: 0.02em; color: var(--text); animation: fadeUp 0.6s 0.1s ease both; }
+  h1 .gold { color: var(--gold); }
+  h1 .outline { -webkit-text-stroke: 2px var(--text); color: transparent; }
+  .hero-sub { font-size: 1.1rem; color: var(--text-dim); max-width: 520px; line-height: 1.6; margin-top: 1.5rem; animation: fadeUp 0.6s 0.2s ease both; }
+  .hero-actions { display: flex; gap: 1rem; margin-top: 2.5rem; flex-wrap: wrap; animation: fadeUp 0.6s 0.3s ease both; }
+  .btn-primary { background: var(--gold); color: #000; font-family: 'Barlow', sans-serif; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 14px 28px; border: none; border-radius: 4px; cursor: pointer; text-decoration: none; transition: transform 0.15s, opacity 0.15s; display: inline-block; }
+  .btn-primary:hover { transform: translateY(-2px); opacity: 0.9; }
+  .btn-secondary { background: transparent; color: var(--text); font-family: 'Barlow', sans-serif; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 14px 28px; border: 1px solid var(--border); border-radius: 4px; cursor: pointer; text-decoration: none; transition: border-color 0.2s, color 0.2s; display: inline-block; }
+  .btn-secondary:hover { border-color: var(--gold); color: var(--gold); }
+  .hero-stats { display: flex; gap: 3rem; margin-top: 4rem; padding-top: 2rem; border-top: 1px solid var(--border); animation: fadeUp 0.6s 0.4s ease both; }
+  .stat-num { font-family: 'Bebas Neue', sans-serif; font-size: 2.5rem; color: var(--gold); line-height: 1; }
+  .stat-label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); margin-top: 4px; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+
+  /* SECTIONS */
+  section { padding: 80px 2rem; }
+  .section-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.75rem; }
+  .section-title { font-family: 'Bebas Neue', sans-serif; font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1; letter-spacing: 0.02em; margin-bottom: 1rem; }
+  .section-sub { font-size: 1rem; color: var(--text-dim); max-width: 560px; line-height: 1.6; margin-bottom: 3rem; }
+
+  /* CATEGORIES */
+  #categories { background: var(--bg2); }
+  .budget-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 2rem; align-items: center; }
+  .budget-bar label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); margin-right: 4px; }
+  .budget-btn { background: var(--bg3); border: 1px solid var(--border); color: var(--text-dim); font-family: 'Barlow', sans-serif; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.05em; padding: 7px 16px; border-radius: 4px; cursor: pointer; transition: all 0.2s; }
+  .budget-btn.active { background: var(--gold); color: #000; border-color: var(--gold); }
+  .cat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .cat-card { background: var(--bg2); padding: 1.75rem; position: relative; overflow: hidden; transition: background 0.2s; cursor: pointer; user-select: none; }
+  .cat-card:hover, .cat-card.active { background: var(--bg3); }
+  .cat-card.active .cat-accent { opacity: 1; }
+  .cat-accent { position: absolute; top: 0; left: 0; width: 3px; height: 100%; background: var(--gold); opacity: 0; transition: opacity 0.2s; }
+  .cat-card:hover .cat-accent { opacity: 0.5; }
+  .cat-icon { font-size: 2rem; margin-bottom: 0.75rem; }
+  .cat-name { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; letter-spacing: 0.05em; margin-bottom: 0.4rem; }
+  .cat-desc { font-size: 0.85rem; color: var(--text-dim); line-height: 1.5; margin-bottom: 0.75rem; }
+  .cat-tag { display: inline-block; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 9px; border-radius: 2px; background: rgba(255,208,0,0.1); color: var(--gold); border: 1px solid rgba(255,208,0,0.2); }
+  .cat-hint { font-size: 0.75rem; color: var(--text-dim); margin-top: 0.6rem; opacity: 0.7; }
+
+  /* CATEGORY PANEL */
+  #cat-panel { display: none; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; margin-top: 1.5rem; overflow: hidden; animation: slideDown 0.3s ease; }
+  @keyframes slideDown { from{opacity:0;transform:translateY(-12px)} to{opacity:1;transform:translateY(0)} }
+  .panel-header { display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); }
+  .panel-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; letter-spacing: 0.05em; color: var(--gold); }
+  .panel-close { background: none; border: 1px solid var(--border); color: var(--text-dim); font-size: 1rem; width: 32px; height: 32px; border-radius: 4px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
+  .panel-close:hover { border-color: var(--gold); color: var(--gold); }
+  .panel-body { padding: 1.5rem; }
+  .flip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .flip-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.1rem; transition: border-color 0.2s; }
+  .flip-card:hover { border-color: rgba(255,208,0,0.3); }
+  .flip-name { font-weight: 700; font-size: 0.95rem; margin-bottom: 6px; line-height: 1.3; }
+  .flip-prices { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+  .price-box { background: var(--bg3); border-radius: 4px; padding: 6px 8px; }
+  .price-box.profit { background: rgba(255,208,0,0.07); border: 1px solid rgba(255,208,0,0.15); }
+  .price-label { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); }
+  .price-val { font-size: 0.9rem; font-weight: 700; margin-top: 1px; }
+  .price-box.profit .price-val { color: var(--gold); }
+  .diff-badge { display: inline-block; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 2px; margin-bottom: 6px; }
+  .diff-easy { background: rgba(60,200,100,0.12); color: #4cd680; }
+  .diff-medium { background: rgba(255,180,0,0.12); color: #ffb400; }
+  .diff-hard { background: rgba(255,80,80,0.12); color: #ff5050; }
+  .flip-tip { font-size: 0.8rem; color: var(--text-dim); line-height: 1.5; }
+  .flip-tip strong { color: var(--text); }
+
+  /* REQUEST FORM */
+  .request-section { border-top: 1px solid var(--border); padding-top: 1.25rem; margin-top: 0.5rem; }
+  .request-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; letter-spacing: 0.05em; margin-bottom: 0.4rem; }
+  .request-sub { font-size: 0.85rem; color: var(--text-dim); margin-bottom: 1rem; line-height: 1.5; }
+  .request-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .request-form input, .request-form select, .request-form textarea { background: var(--bg2); border: 1px solid var(--border); color: var(--text); font-family: 'Barlow', sans-serif; font-size: 0.9rem; padding: 10px 12px; border-radius: 4px; outline: none; transition: border-color 0.2s; width: 100%; }
+  .request-form input:focus, .request-form select:focus, .request-form textarea:focus { border-color: var(--gold); }
+  .request-form textarea { grid-column: 1/-1; resize: vertical; min-height: 80px; }
+  .request-form .full { grid-column: 1/-1; }
+  .request-form select option { background: var(--bg2); }
+  .submit-btn { background: var(--gold); color: #000; font-family: 'Barlow', sans-serif; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 12px 24px; border: none; border-radius: 4px; cursor: pointer; transition: opacity 0.15s, transform 0.15s; width: 100%; margin-top: 4px; }
+  .submit-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+  .submit-success { display: none; background: rgba(60,200,100,0.1); border: 1px solid rgba(60,200,100,0.25); border-radius: 6px; padding: 14px 16px; color: #4cd680; font-size: 0.9rem; font-weight: 600; text-align: center; margin-top: 10px; }
+
+  /* HOW IT WORKS */
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2rem; }
+  .step-num { font-family: 'Bebas Neue', sans-serif; font-size: 5rem; line-height: 1; color: rgba(255,208,0,0.08); margin-bottom: -1.5rem; display: block; }
+  .step-line { width: 40px; height: 2px; background: var(--gold); margin-bottom: 1rem; }
+  .step-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+  .step-desc { font-size: 0.9rem; color: var(--text-dim); line-height: 1.6; }
+
+  /* LISTINGS */
+  #listings { background: var(--bg2); }
+  .listings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.5rem; }
+  .listing-card { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; transition: transform 0.2s, border-color 0.2s; }
+  .listing-card:hover { transform: translateY(-4px); border-color: rgba(255,208,0,0.3); }
+  .listing-img { width: 100%; height: 160px; display: flex; align-items: center; justify-content: center; font-size: 3rem; background: var(--bg); }
+  .listing-body { padding: 1rem; }
+  .listing-badge { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; border-radius: 2px; margin-bottom: 0.5rem; display: inline-block; }
+  .badge-hot { background: rgba(255,80,80,0.15); color: #ff5050; border: 1px solid rgba(255,80,80,0.2); }
+  .badge-new { background: rgba(255,208,0,0.1); color: var(--gold); border: 1px solid rgba(255,208,0,0.2); }
+  .badge-rare { background: rgba(120,80,255,0.15); color: #a080ff; border: 1px solid rgba(120,80,255,0.2); }
+  .listing-name { font-weight: 700; font-size: 0.95rem; margin-bottom: 0.25rem; line-height: 1.3; }
+  .listing-meta { font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.75rem; }
+  .listing-price { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; color: var(--gold); letter-spacing: 0.05em; }
+  .listing-price span { font-family: 'Barlow', sans-serif; font-size: 0.75rem; color: var(--text-dim); font-weight: 400; margin-left: 4px; }
+
+  /* CONTACT */
+  #contact { text-align: center; }
+  .contact-box { max-width: 560px; margin: 0 auto; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 3rem 2.5rem; position: relative; overflow: hidden; }
+  .contact-box::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+  .contact-box h3 { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; margin-bottom: 0.5rem; }
+  .contact-box p { color: var(--text-dim); font-size: 0.95rem; margin-bottom: 2rem; line-height: 1.6; }
+  .contact-channels { display: flex; flex-direction: column; gap: 0.75rem; }
+  .contact-row { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1rem; background: var(--bg3); border-radius: 6px; border: 1px solid var(--border); font-size: 0.9rem; }
+  .contact-row-icon { font-size: 1.2rem; }
+  .contact-row-label { color: var(--text-dim); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+  .contact-row-val { font-weight: 600; margin-left: auto; color: var(--gold); }
+
+  /* FOOTER */
+  footer { border-top: 1px solid var(--border); padding: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; font-size: 0.8rem; color: var(--text-dim); }
+  .footer-logo { font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; color: var(--gold); letter-spacing: 0.05em; }
+
+  /* TICKER */
+  .ticker-wrap { background: var(--gold); color: #000; overflow: hidden; white-space: nowrap; padding: 8px 0; }
+  .ticker-inner { display: inline-block; animation: ticker 30s linear infinite; font-family: 'Bebas Neue', sans-serif; font-size: 0.85rem; letter-spacing: 0.15em; }
+  @keyframes ticker { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+  /* REVEAL */
+  .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.6s ease, transform 0.6s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 600px) {
+    nav ul { display: none; }
+    .hero-stats { gap: 1.5rem; flex-wrap: wrap; }
+    .contact-box { padding: 2rem 1.25rem; }
+    .request-form { grid-template-columns: 1fr; }
+    .request-form textarea, .request-form .full { grid-column: 1; }
+  }
+
+  /* DEAL FINDER OVERLAY */
+  .df-overlay { display: none; position: fixed; inset: 0; z-index: 500; background: #080808; overflow-y: auto; }
+  .df-overlay.open { display: block; }
+  .df-close-bar { position: sticky; top: 0; z-index: 10; background: rgba(8,8,8,0.95); backdrop-filter: blur(10px); border-bottom: 1px solid #222; padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between; }
+  .df-close-btn { background: none; border: 1px solid #333; color: #666; font-family: 'Barlow', sans-serif; font-size: 0.8rem; font-weight: 700; padding: 8px 16px; border-radius: 4px; cursor: pointer; transition: all 0.2s; }
+  .df-close-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .df-logo { font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; letter-spacing: 0.1em; color: var(--gold); }
+  .df-logo span { color: #444; font-size: 0.85rem; margin-left: 8px; }
+  .df-main { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+  .df-search-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #666; margin-bottom: 0.75rem; display: block; }
+  .df-search-row { display: flex; gap: 10px; margin-bottom: 2rem; }
+  .df-search-input { flex: 1; background: #111; border: 1px solid #222; color: #f0f0f0; font-family: 'Barlow', sans-serif; font-size: 1rem; padding: 14px 18px; border-radius: 6px; outline: none; }
+  .df-search-input:focus { border-color: var(--gold); }
+  .df-search-btn { background: var(--gold); color: #000; font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; letter-spacing: 0.1em; padding: 14px 28px; border: none; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+  .df-search-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .df-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 2rem; }
+  .df-filter-btn { background: #111; border: 1px solid #222; color: #666; font-family: 'Barlow', sans-serif; font-size: 0.8rem; font-weight: 700; padding: 6px 14px; border-radius: 4px; cursor: pointer; }
+  .df-filter-btn.active, .df-filter-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .df-sell-wrap { background: #111; border: 1px solid #222; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 2rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .df-sell-wrap label { font-size: 0.8rem; font-weight: 700; color: #666; text-transform: uppercase; }
+  .df-sell-input { background: #1a1a1a; border: 1px solid #222; color: var(--gold); font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; padding: 8px 14px; border-radius: 4px; outline: none; width: 120px; }
+  .df-sell-wrap p { font-size: 0.8rem; color: #666; flex: 1; }
+  .df-loading { display: none; text-align: center; padding: 4rem 0; }
+  .df-loading-ring { width: 48px; height: 48px; border: 3px solid #222; border-top-color: var(--gold); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 1rem; }
+  .df-results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+  .df-card { background: #111; border: 1px solid #222; border-radius: 10px; overflow: hidden; transition: border-color 0.2s, transform 0.2s; text-decoration: none; color: inherit; display: block; }
+  .df-card:hover { border-color: var(--gold); transform: translateY(-3px); }
+  .df-card-img { width: 100%; min-height: 160px; background: #1a1a1a; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #222; position: relative; }
+  .df-card-img img { width: 100%; height: auto; object-fit: contain; display: block; }
+  .df-platform-badge { position: absolute; top: 10px; left: 10px; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; padding: 3px 8px; border-radius: 2px; background: rgba(255,208,0,0.9); color: #000; }
+  .df-card-body { padding: 1rem; }
+  .df-card-title { font-size: 0.9rem; font-weight: 700; line-height: 1.4; margin-bottom: 0.5rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .df-prices { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 0.75rem; }
+  .df-price-box { background: #1a1a1a; border-radius: 4px; padding: 6px 8px; }
+  .df-price-box.df-profit { background: rgba(76,214,128,0.08); border: 1px solid rgba(76,214,128,0.15); }
+  .df-price-box.df-loss { background: rgba(255,80,80,0.08); border: 1px solid rgba(255,80,80,0.15); }
+  .df-price-lbl { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; color: #666; }
+  .df-price-val { font-family: 'Bebas Neue', sans-serif; font-size: 1rem; margin-top: 1px; }
+  .df-profit .df-price-val { color: #4cd680; }
+  .df-loss .df-price-val { color: #ff5050; }
+  .df-card-meta { font-size: 0.75rem; color: #666; display: flex; justify-content: space-between; }
+  .df-go { font-size: 0.75rem; color: var(--gold); font-weight: 700; margin-top: 0.5rem; }
+  .df-go::after { content: ' →'; }
+  .df-summary { display: none; background: #111; border: 1px solid #222; border-radius: 8px; padding: 1rem 1.5rem; margin-bottom: 1.5rem; gap: 2rem; flex-wrap: wrap; }
+  .df-summary.show { display: flex; }
+  .df-sum-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; color: #666; }
+  .df-sum-val { font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; }
+  .df-empty { text-align: center; padding: 4rem 2rem; color: #444; }
+  .df-analyser { background: #111; border: 1px solid #222; border-radius: 10px; padding: 1.5rem; margin-bottom: 2rem; position: relative; overflow: hidden; }
+  .df-analyser::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+  .df-analyser-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; color: var(--gold); margin-bottom: 0.25rem; }
+  .df-analyser-sub { font-size: 0.8rem; color: #666; margin-bottom: 1rem; }
+  .df-analyser-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .df-analyser-input { flex: 1; min-width: 160px; background: #1a1a1a; border: 1px solid #222; color: #f0f0f0; font-family: 'Barlow', sans-serif; font-size: 0.9rem; padding: 10px 14px; border-radius: 6px; outline: none; }
+  .df-analyser-input:focus { border-color: var(--gold); }
+  .df-analyser-btn { background: #1a1a1a; border: 1px solid var(--gold); color: var(--gold); font-family: 'Bebas Neue', sans-serif; font-size: 1rem; letter-spacing: 0.1em; padding: 10px 22px; border-radius: 6px; cursor: pointer; }
+  .df-analyser-btn:hover { background: var(--gold); color: #000; }
+  .df-analyser-result { display: none; margin-top: 1.25rem; }
+  .df-analyser-result.show { display: block; }
+  .df-verdict { display: flex; align-items: center; gap: 12px; padding: 1rem 1.25rem; border-radius: 8px; margin-bottom: 1rem; }
+  .df-verdict.good { background: rgba(76,214,128,0.08); border: 1px solid rgba(76,214,128,0.2); }
+  .df-verdict.bad { background: rgba(255,80,80,0.08); border: 1px solid rgba(255,80,80,0.2); }
+  .df-verdict.ok { background: rgba(255,208,0,0.08); border: 1px solid rgba(255,208,0,0.2); }
+  .df-verdict-icon { font-size: 2rem; flex-shrink: 0; }
+  .df-verdict h3 { font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; margin-bottom: 2px; }
+  .df-verdict.good h3 { color: #4cd680; }
+  .df-verdict.bad h3 { color: #ff5050; }
+  .df-verdict.ok h3 { color: var(--gold); }
+  .df-verdict p { font-size: 0.85rem; color: #666; }
+  .df-offer-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px,1fr)); gap: 8px; margin-bottom: 1rem; }
+  .df-offer-stat { background: #1a1a1a; border-radius: 6px; padding: 10px 12px; }
+  .df-offer-stat-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; color: #666; }
+  .df-offer-stat-val { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; }
+  .df-offer-stat-val.green { color: #4cd680; }
+  .df-offer-stat-val.gold { color: var(--gold); }
+  .df-offer-stat-val.red { color: #ff5050; }
+  .df-offer-advice { font-size: 0.85rem; color: #666; line-height: 1.7; background: #1a1a1a; border-radius: 6px; padding: 12px 14px; }
+
+  /* BUNKER */
+  .bunker-screen { position: fixed; inset: 0; background: #000; z-index: 10000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .bunker-screen.hidden { display: none; }
+  .bunker-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at center, #0a1a0a 0%, #000 70%); }
+  .bunker-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(0,255,0,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,0,0.03) 1px, transparent 1px); background-size: 40px 40px; animation: gridMove 20s linear infinite; }
+  @keyframes gridMove { from{transform:translateY(0)} to{transform:translateY(40px)} }
+  .bunker-content { position: relative; text-align: center; width: 100%; max-width: 500px; padding: 2rem; }
+  .bunker-logo-text { font-family: 'Bebas Neue', sans-serif; font-size: 0.8rem; letter-spacing: 0.3em; color: #00ff00; opacity: 0.5; margin-bottom: 3rem; animation: blink2 2s infinite; }
+  @keyframes blink2 { 0%,100%{opacity:0.5} 50%{opacity:1} }
+  .bunker-door { width: 200px; height: 200px; margin: 0 auto 2rem; position: relative; }
+  .bunker-door-outer { width: 200px; height: 200px; border-radius: 50%; border: 4px solid #333; background: radial-gradient(circle, #1a1a1a 0%, #0a0a0a 100%); position: relative; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 40px rgba(0,255,0,0.1), inset 0 0 40px rgba(0,0,0,0.8); transition: box-shadow 0.5s; overflow: hidden; }
+  .bunker-door-outer.unlocking { animation: doorSpin2 2s ease-in-out; box-shadow: 0 0 80px rgba(255,208,0,0.6); border-color: var(--gold); }
+  .bunker-door-outer.bunker-unlocked { box-shadow: 0 0 120px rgba(76,214,128,0.8); border-color: #4cd680; }
+  @keyframes doorSpin2 { 0%{transform:rotate(0deg)} 30%{transform:rotate(-20deg)} 60%{transform:rotate(720deg)} 100%{transform:rotate(720deg)} }
+  .bunker-spokes { position: absolute; inset: 0; border-radius: 50%; }
+  .bunker-spoke { position: absolute; top: 50%; left: 50%; width: 3px; height: 40%; background: linear-gradient(to top, #555, #888); transform-origin: top center; border-radius: 2px 2px 0 0; margin-left: -1.5px; }
+  .bunker-center { width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle, #333, #111); border: 2px solid #555; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; z-index: 2; position: relative; transition: all 0.5s; }
+  .bunker-door-outer.bunker-unlocked .bunker-center { background: radial-gradient(circle, #4cd680, #2a8a50); border-color: #4cd680; }
+  .bunker-rings { position: absolute; inset: -20px; }
+  .bunker-ring { position: absolute; border-radius: 50%; border: 1px solid rgba(0,255,0,0.1); animation: ringPulse2 3s infinite; }
+  .bunker-ring:nth-child(1) { inset: 0; animation-delay: 0s; }
+  .bunker-ring:nth-child(2) { inset: -15px; animation-delay: 0.5s; }
+  .bunker-ring:nth-child(3) { inset: -30px; animation-delay: 1s; }
+  @keyframes ringPulse2 { 0%,100%{opacity:0.1} 50%{opacity:0.4} }
+  .bunker-title-text { font-family: 'Bebas Neue', sans-serif; font-size: 2.5rem; letter-spacing: 0.15em; color: #00ff00; text-shadow: 0 0 20px rgba(0,255,0,0.5); margin-bottom: 0.5rem; }
+  .bunker-subtitle { font-size: 0.75rem; letter-spacing: 0.3em; color: rgba(0,255,0,0.5); text-transform: uppercase; margin-bottom: 2rem; }
+  .bunker-input { width: 100%; background: transparent; border: none; border-bottom: 2px solid #00ff00; color: #00ff00; font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; letter-spacing: 0.3em; padding: 12px 16px; outline: none; text-align: center; text-transform: uppercase; caret-color: #00ff00; }
+  .bunker-input::placeholder { color: rgba(0,255,0,0.2); }
+  .bunker-auth-btn { background: transparent; border: 2px solid #00ff00; color: #00ff00; font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; letter-spacing: 0.2em; padding: 12px 40px; cursor: pointer; margin-top: 1rem; }
+  .bunker-auth-btn:hover { background: rgba(0,255,0,0.1); }
+  .bunker-status { font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; margin-top: 1.5rem; height: 20px; }
+  .bunker-status.error { color: #ff5050; animation: shake2 0.3s ease; }
+  .bunker-status.success { color: #4cd680; }
+  .bunker-status.checking { color: var(--gold); animation: blink2 0.5s infinite; }
+  @keyframes shake2 { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+  .bunker-scanline { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, transparent, rgba(0,255,0,0.4), transparent); animation: scanline2 4s linear infinite; pointer-events: none; }
+  @keyframes scanline2 { from{top:-3px} to{top:100%} }
+  .access-granted-screen { display: none; position: fixed; inset: 0; background: #000; z-index: 10001; align-items: center; justify-content: center; }
+  .access-granted-screen.show { display: flex; }
+  .access-text { font-family: 'Bebas Neue', sans-serif; font-size: 4rem; letter-spacing: 0.2em; color: #4cd680; text-shadow: 0 0 40px rgba(76,214,128,0.8); animation: accessPulse2 0.5s ease infinite alternate; }
+  @keyframes accessPulse2 { from{text-shadow:0 0 20px rgba(76,214,128,0.5)} to{text-shadow:0 0 60px rgba(76,214,128,1)} }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="#" class="nav-logo">EMPIRE <span>OF RESELLING</span></a>
+  <button class="cart-btn" onclick="toggleCart()" aria-label="Open cart">
+    🛒
+    <span class="cart-count" id="cart-count">0</span>
+  </button>
+</nav>
+
+<div style="margin-top:64px;" class="ticker-wrap">
+  <div class="ticker-inner">
+    &nbsp;🏆 AFL CARDS &nbsp;·&nbsp; VIDEO GAMES &nbsp;·&nbsp; LEGO &nbsp;·&nbsp; SNEAKERS &nbsp;·&nbsp; COLLECTABLES &nbsp;·&nbsp; SPORTS CARDS &nbsp;·&nbsp; VINTAGE TOYS &nbsp;·&nbsp; WATCHES &nbsp;·&nbsp; JEWELLERY &nbsp;·&nbsp; RARE FINDS &nbsp;·&nbsp;
+    &nbsp;🏆 AFL CARDS &nbsp;·&nbsp; VIDEO GAMES &nbsp;·&nbsp; LEGO &nbsp;·&nbsp; SNEAKERS &nbsp;·&nbsp; COLLECTABLES &nbsp;·&nbsp; SPORTS CARDS &nbsp;·&nbsp; VINTAGE TOYS &nbsp;·&nbsp; WATCHES &nbsp;·&nbsp; JEWELLERY &nbsp;·&nbsp; RARE FINDS &nbsp;·&nbsp;
+  </div>
+</div>
+
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-content">
+    <div class="hero-tag">🇦🇺 Based in Melbourne &nbsp;·&nbsp; Ships Nationwide</div>
+    <h1>EMPIRE<br><span class="gold">OF</span><br><span class="outline">RESELLING</span></h1>
+    <p class="hero-sub">Premium sports cards, collectibles, games and more. Every item hand-picked, fairly priced and shipped fast anywhere in Australia.</p>
+    <div class="hero-actions">
+      <a href="#categories" class="btn-primary">Browse Categories</a>
+      <a href="#contact" class="btn-secondary">Make an Offer</a>
+    </div>
+    <div class="hero-stats">
+      <div><div class="stat-num">500+</div><div class="stat-label">Cards in Stock</div></div>
+      <div><div class="stat-num">100%</div><div class="stat-label">Authentic Items</div></div>
+      <div><div class="stat-num">Fast</div><div class="stat-label">Aus-Wide Shipping</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CATEGORIES -->
+<section id="categories">
+  <div class="reveal">
+    <div class="section-label">What We Sell</div>
+    <h2 class="section-title">BROWSE BY CATEGORY</h2>
+    <p class="section-sub">Click a category to see what's worth buying and flipping within your budget — then request an item and we'll source it for you.</p>
+  </div>
+
+  <div class="cat-grid reveal">
+    <div class="cat-card" onclick="openCat('afl')">
+      <div class="cat-accent"></div>
+      <div class="cat-icon">🃏</div>
+      <div class="cat-name">AFL & Sports Cards</div>
+      <p class="cat-desc">Seamless Select, Prizm, patch autos and numbered parallels.</p>
+      <span class="cat-tag">⭐ Speciality</span>
+      <p class="cat-hint">Click to see what to buy & flip →</p>
+    </div>
+    <div class="cat-card" onclick="openCat('games')">
+      <div class="cat-accent"></div>
+      <div class="cat-icon">🎮</div>
+      <div class="cat-name">Video Games</div>
+      <p class="cat-desc">Nintendo bundles and more — all tested and working.</p>
+      <span class="cat-tag">New Stock</span>
+      <p class="cat-hint">Click to see what to buy & flip →</p>
+    </div>
+    <div class="cat-card" onclick="openCat('lego')">
+      <div class="cat-accent"></div>
+      <div class="cat-icon">🧱</div>
+      <div class="cat-name">LEGO Sets</div>
+      <p class="cat-desc">Retired and hard-to-find sets, bulk bricks and minifigures.</p>
+      <span class="cat-tag">Limited</span>
+      <p class="cat-hint">Click to see what to buy & flip →</p>
+    </div>
+    <div class="cat-card" onclick="openCat('sneakers')">
+      <div class="cat-accent"></div>
+      <div class="cat-icon">👟</div>
+      <div class="cat-name">Sneakers</div>
+      <p class="cat-desc">Nike, Adidas and more in popular colourways. Authentic only.</p>
+      <span class="cat-tag">Authentic</span>
+      <p class="cat-hint">Click to see what to buy & flip →</p>
+    </div>
+    <div class="cat-card" onclick="openCat('toys')">
+      <div class="cat-accent"></div>
+      <div class="cat-icon">🤖</div>
+      <div class="cat-name">Toys & Collectibles</div>
+      <p class="cat-desc">Vintage Hot Wheels, action figures, Star Wars and rare finds.</p>
+      <span class="cat-tag">Rare Finds</span>
+      <p class="cat-hint">Click to see what to buy & flip →</p>
+    </div>
+    <div class="cat-card" onclick="openCat('watches')">
+      <div class="cat-accent"></div>
+      <div class="cat-icon">⌚</div>
+      <div class="cat-name">Watches</div>
+      <p class="cat-desc">Vintage, designer and smart watches. Great finds from op shops and garage sales.</p>
+      <span class="cat-tag">Hot</span>
+      <p class="cat-hint">Click to request an item →</p>
+    </div>
+    <div class="cat-card" onclick="openCat('jewellery')">
+      <div class="cat-accent"></div>
+      <div class="cat-icon">💍</div>
+      <div class="cat-name">Jewellery</div>
+      <p class="cat-desc">Vintage and designer jewellery, gold, silver and gemstones. Hidden gems from op shops and estate sales.</p>
+      <span class="cat-tag">New</span>
+      <p class="cat-hint">Click to request an item →</p>
+    </div>
+    <div class="cat-card" onclick="openCat('collectables')">
+      <div class="cat-accent"></div>
+      <div class="cat-icon">🏺</div>
+      <div class="cat-name">Collectables</div>
+      <p class="cat-desc">Rare memorabilia, coins, stamps, limited editions and unique finds. Something for every collector.</p>
+      <span class="cat-tag">Rare</span>
+      <p class="cat-hint">Click to request an item →</p>
+    </div>
+  </div>
+
+  <!-- EXPANDABLE PANEL -->
+  <div id="cat-panel">
+    <div class="panel-header">
+      <div class="panel-title" id="panel-title">AFL & Sports Cards</div>
+      <button class="panel-close" onclick="closePanel()">✕</button>
+    </div>
+    <div class="panel-body">
+      <div class="flip-grid" id="flip-grid"></div>
+
+      <!-- REQUEST FORM -->
+      <div class="request-section">
+        <div class="request-title">🔍 Look For This Item</div>
+        <p class="request-sub">Tell us what you want and what you'd pay for it. If we can find it, we'll get it to you for that price.</p>
+        <div class="request-form">
+          <input type="text" id="req-name" placeholder="Your name" />
+          <input type="text" id="req-contact" placeholder="Email or phone number" />
+          <input type="text" id="req-item" placeholder="What do you want? (e.g. McGovern Seamless rookie)" class="full" />
+          <input type="number" id="req-budget" placeholder="Your offer ($)" min="1" />
+          <select id="req-condition">
+            <option value="">Condition preference...</option>
+            <option>Mint / Near mint</option>
+            <option>Good condition</option>
+            <option>Any condition</option>
+          </select>
+          <textarea id="req-notes" placeholder="Any extra details (e.g. specific year, player, set name)..."></textarea>
+          <button class="submit-btn full" onclick="submitRequest()">Submit — We'll Find It For Your Offer</button>
+        </div>
+        <div class="submit-success" id="submit-success">
+          ✅ Got it! We'll hunt it down and get back to you if we can match your offer.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="reveal">
+    <div class="section-label">The Process</div>
+    <h2 class="section-title">HOW IT WORKS</h2>
+    <p class="section-sub">Buying from Empire of Reselling is simple, safe and fast.</p>
+  </div>
+  <div class="steps reveal">
+    <div class="step">
+      <span class="step-num">01</span>
+      <div class="step-line"></div>
+      <div class="step-title">Browse & Pick</div>
+      <p class="step-desc">Check out our listings on eBay or click a category above to see what's available in your budget.</p>
+    </div>
+    <div class="step">
+      <span class="step-num">02</span>
+      <div class="step-line"></div>
+      <div class="step-title">Request an Item</div>
+      <p class="step-desc">Don't see what you want? Request it and we'll source it for you.</p>
+    </div>
+    <div class="step">
+      <span class="step-num">03</span>
+      <div class="step-line"></div>
+      <div class="step-title">Pay Safely</div>
+      <p class="step-desc">Pay securely through eBay or PayPal. Buyer protection on every order, no exceptions.</p>
+    </div>
+    <div class="step">
+      <span class="step-num">04</span>
+      <div class="step-line"></div>
+      <div class="step-title">Fast Shipping</div>
+      <p class="step-desc">Cards go out in toploaders and bubble mailers. Tracked postage available. Ships anywhere in Australia.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURED LISTINGS -->
+<section id="listings">
+  <div class="reveal">
+    <div class="section-label">For Sale Now</div>
+    <h2 class="section-title">FEATURED LISTINGS</h2>
+    <p class="section-sub">A sample of what's currently available. Message us for the full list.</p>
+  </div>
+  <div class="listings-grid reveal">
+    <div class="listing-card">
+      <div class="listing-img">🃏</div>
+      <div class="listing-body">
+        <span class="listing-badge badge-rare">Rare · 13/40</span>
+        <div class="listing-name">Jeremy McGovern Seamless Select Black</div>
+        <div class="listing-meta">AFL · West Coast Eagles · 2025</div>
+        <div class="listing-price">POA <span>Make an offer</span></div>
+      </div>
+    </div>
+    <div class="listing-card">
+      <div class="listing-img">🃏</div>
+      <div class="listing-body">
+        <span class="listing-badge badge-new">New Stock</span>
+        <div class="listing-name">AFL Cards Bulk Lot</div>
+        <div class="listing-meta">Mixed teams · 100+ cards</div>
+        <div class="listing-price">From $10 <span>+ postage</span></div>
+      </div>
+    </div>
+    <div class="listing-card">
+      <div class="listing-img">🎮</div>
+      <div class="listing-body">
+        <span class="listing-badge badge-hot">Hot</span>
+        <div class="listing-name">Games Bundle</div>
+        <div class="listing-meta">Nintendo Bundles · All tested</div>
+        <div class="listing-price">From $15 <span>+ postage</span></div>
+      </div>
+    </div>
+    <div class="listing-card">
+      <div class="listing-img">📦</div>
+      <div class="listing-body">
+        <span class="listing-badge badge-new">Bundle Deal</span>
+        <div class="listing-name">Mystery Reseller Bundle</div>
+        <div class="listing-meta">Mixed items · Guaranteed value</div>
+        <div class="listing-price">From $25 <span>+ postage</span></div>
+      </div>
+    </div>
+  </div>
+  <div style="text-align:center; margin-top:2.5rem;" class="reveal">
+    <a href="#contact" class="btn-primary">Enquire About Any Item</a>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="contact-box reveal">
+    <h3>GET IN TOUCH</h3>
+    <p>Want to buy, make an offer, or sell us your collection? Reach out — we reply fast and we're always open to a deal.</p>
+    <div class="contact-channels">
+      <div class="contact-row">
+        <span class="contact-row-icon">📦</span>
+        <div>
+          <div class="contact-row-label">eBay Store</div>
+          <div style="font-size:0.85rem; color:var(--text-dim);">Search "Empire of Reselling" on eBay.com.au</div>
+        </div>
+        <span class="contact-row-val">→</span>
+      </div>
+
+      <div class="contact-row">
+        <span class="contact-row-icon">📍</span>
+        <div>
+          <div class="contact-row-label">Location</div>
+          <div style="font-size:0.85rem; color:var(--text-dim);">Melbourne, Victoria — ships Australia-wide</div>
+        </div>
+        <span class="contact-row-val">🇦🇺</span>
+      </div>
+    </div>
+    <div style="margin-top:1.5rem;">
+      <a href="https://paypal.me/YOURLINK" target="_blank" style="display:flex; align-items:center; justify-content:center; gap:10px; background:#0070E0; color:#fff; font-family:'Barlow',sans-serif; font-size:0.95rem; font-weight:700; letter-spacing:0.05em; padding:14px 24px; border-radius:6px; text-decoration:none; transition:opacity 0.2s;" onmouseover="this.style.opacity='0.88'" onmouseout="this.style.opacity='1'">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg"><path d="M7.076 21.337H2.47a.641.641 0 0 1-.633-.74L4.944.901C5.026.382 5.474 0 5.998 0h7.46c2.57 0 4.578.543 5.69 1.81 1.01 1.15 1.304 2.42 1.012 4.287-.023.143-.047.288-.077.437-.983 5.05-4.349 6.797-8.647 6.797h-2.19c-.524 0-.968.382-1.05.9l-1.12 7.106zm14.146-14.42a3.35 3.35 0 0 0-.607-.541c-.013.076-.026.175-.041.254-.93 4.778-4.005 7.201-9.138 7.201h-2.19a.563.563 0 0 0-.556.479l-1.187 7.527h-.506l-.24 1.516a.56.56 0 0 0 .554.647h3.882c.46 0 .85-.334.922-.788.06-.26.76-4.852.816-5.09a.932.932 0 0 1 .923-.788h.58c3.76 0 6.705-1.528 7.565-5.946.36-1.847.174-3.388-.777-4.471z"/></svg>
+        Pay via PayPal
+      </a>
+      <p style="font-size:0.75rem; color:var(--text-dim); margin-top:0.6rem; text-align:center;">Only pay once we've confirmed we've found your item</p>
+    </div>
+  </div>
+  <div class="footer-logo">EMPIRE OF RESELLING</div>
+  <div>© 2026 Empire of Reselling · Melbourne, VIC · All items authentic · T's and C's apply</div>
+  <a href="#" onclick="openDealFinder(); return false;" style="color:var(--border); font-size:0.6rem; text-decoration:none; opacity:0.3;" title="Owner access">⚙</a>
+</footer>
+
+<script>
+const DATA = {
+  afl: {
+    name: "AFL & Sports Cards",
+    low: [
+      { name: "Common AFL base cards (bulk lots)", buy: "$2–$8", sell: "$15–$30", profit: "$10–$22", diff: "easy", tip: "Search 'AFL cards lot' on FB Marketplace — people sell whole collections cheap not knowing card values." },
+      { name: "AFL Prizm / Select base singles", buy: "$3–$10", sell: "$12–$28", profit: "$8–$18", diff: "easy", tip: "Buy underpriced singles with bad photos — serious collectors won't bid but you can tell it's a good card." }
+    ],
+    mid: [
+      { name: "AFL Seamless numbered /95 parallels", buy: "$10–$25", sell: "$30–$70", profit: "$15–$45", diff: "easy", tip: "People who don't collect Seamless undervalue these — buy from general sports card sellers." },
+      { name: "AFL rookie cards (first season players)", buy: "$20–$50", sell: "$60–$140", profit: "$30–$80", diff: "medium", tip: "Focus on drafted players showing early promise — prices spike fast when they break out." }
+    ],
+    high: [
+      { name: "AFL patch/auto numbered cards", buy: "$80–$150", sell: "$200–$500", profit: "$80–$300", diff: "hard", tip: "Only buy star players — Bont, Dusty, Cripps. Lesser players are hard to move." },
+      { name: "Low numbered cards /25 or below", buy: "$60–$130", sell: "$180–$450", profit: "$80–$280", diff: "medium", tip: "1/25, 13/25, jersey numbers — low print runs are always in demand. Check sold listings first." }
+    ]
+  },
+  games: {
+    name: "Video Games",
+    low: [
+      { name: "PS2 / original Xbox games", buy: "$2–$8", sell: "$15–$50", profit: "$10–$40", diff: "easy", tip: "Garage sales and op shops are gold — look for sports titles and niche games, not just FIFA." },
+      { name: "Game Boy / DS cartridges", buy: "$5–$15", sell: "$20–$60", profit: "$12–$45", diff: "easy", tip: "Pokémon games are always valuable — even a scratched cartridge sells well." }
+    ],
+    mid: [
+      { name: "Nintendo Switch games (physical)", buy: "$20–$40", sell: "$50–$90", profit: "$20–$50", diff: "easy", tip: "First-party Nintendo titles hold value forever — Mario, Zelda, Pokémon never drop much." },
+      { name: "PS3 / Xbox 360 bundles", buy: "$30–$60", sell: "$80–$150", profit: "$30–$80", diff: "medium", tip: "Buy console + games lots — split them and sell separately for more money." }
+    ],
+    high: [
+      { name: "Retro consoles (SNES, N64, PS1)", buy: "$80–$150", sell: "$200–$400", profit: "$80–$200", diff: "medium", tip: "Clean them up and test before selling — working console + controllers is worth much more." },
+      { name: "Sealed / CIB rare games", buy: "$100–$200", sell: "$300–$800", profit: "$150–$500", diff: "hard", tip: "Complete In Box (CIB) = game + manual + original case. Missing manual cuts value by 40%." }
+    ]
+  },
+  lego: {
+    name: "LEGO Sets",
+    low: [
+      { name: "LEGO bulk bricks by weight", buy: "$5–$15", sell: "$20–$50", profit: "$12–$35", diff: "easy", tip: "Buy mixed lots cheap, sort by colour and sell sorted bricks for 3–4x more." },
+      { name: "LEGO minifigures", buy: "$2–$8 each", sell: "$8–$30 each", profit: "$5–$20", diff: "easy", tip: "Star Wars and Harry Potter minifigs are most valuable — check sold prices on eBay first." }
+    ],
+    mid: [
+      { name: "Retired LEGO City/Technic sets", buy: "$30–$60", sell: "$80–$180", profit: "$30–$100", diff: "medium", tip: "Check if retired at Brickset.com — retired sets increase in value very quickly." },
+      { name: "LEGO Creator sets (complete)", buy: "$25–$50", sell: "$60–$120", profit: "$25–$70", diff: "easy", tip: "Always count pieces and check instructions are included — incomplete sets are hard to sell." }
+    ],
+    high: [
+      { name: "Retired Star Wars / Harry Potter sets", buy: "$100–$200", sell: "$250–$600", profit: "$100–$350", diff: "medium", tip: "Sealed sets are worth significantly more — never open if you plan to resell." },
+      { name: "Large Creator Expert sets", buy: "$150–$250", sell: "$350–$700", profit: "$150–$400", diff: "medium", tip: "Eiffel Tower, Titanic, Colosseum — these are popular and hold value really well." }
+    ]
+  },
+  sneakers: {
+    name: "Sneakers",
+    low: [
+      { name: "Name brand shoes from op shops", buy: "$15–$30", sell: "$40–$80", profit: "$15–$45", diff: "easy", tip: "Op shops in wealthier suburbs often have barely worn Nike/Adidas — clean them up well." },
+      { name: "Converse / Vans popular styles", buy: "$10–$25", sell: "$35–$65", profit: "$15–$40", diff: "easy", tip: "Classic colourways (black, white, red) sell fastest — avoid unusual colours." }
+    ],
+    mid: [
+      { name: "Nike Dunk Low popular colourways", buy: "$120–$160", sell: "$180–$280", profit: "$40–$100", diff: "medium", tip: "Check StockX for the going rate — only buy if you can make at least $40 after fees." },
+      { name: "Jordan 1 Mid / Low", buy: "$100–$150", sell: "$160–$250", profit: "$40–$90", diff: "medium", tip: "Condition is everything — creased toe boxes or yellowed soles cut value by half." }
+    ],
+    high: [
+      { name: "Limited Nike / New Balance collabs", buy: "$200–$300", sell: "$400–$800", profit: "$150–$450", diff: "hard", tip: "Follow sneaker release calendars — buying at retail on release day is where the money is." },
+      { name: "Deadstock vintage 90s–00s sneakers", buy: "$150–$250", sell: "$400–$900", profit: "$200–$600", diff: "hard", tip: "Deadstock (unworn with tags) is the holy grail — even ugly colourways can be valuable." }
+    ]
+  },
+  toys: {
+    name: "Toys & Collectibles",
+    low: [
+      { name: "Hot Wheels / Matchbox vintage", buy: "$1–$5 each", sell: "$8–$50 each", profit: "$5–$40", diff: "easy", tip: "Look for Redline Hot Wheels (1968–77) — they have thin red lines on tyres and are most valuable." },
+      { name: "Marvel / DC action figures (loose)", buy: "$5–$20", sell: "$20–$60", profit: "$10–$40", diff: "easy", tip: "Check all accessories are included — missing weapons or capes cut value significantly." }
+    ],
+    mid: [
+      { name: "NECA / McFarlane figures (boxed)", buy: "$20–$50", sell: "$60–$150", profit: "$30–$90", diff: "easy", tip: "Boxed is worth 2–3x loose — never open if you plan to resell." },
+      { name: "Vintage Transformers / GI Joe", buy: "$30–$70", sell: "$80–$250", profit: "$40–$150", diff: "medium", tip: "Original stickers intact and all accessories present are critical — check before buying." }
+    ],
+    high: [
+      { name: "Star Wars Black Series rare figures", buy: "$60–$100", sell: "$150–$350", profit: "$70–$220", diff: "medium", tip: "Hasbro Pulse exclusives and convention exclusives are the most sought after." },
+      { name: "Vintage Star Wars figures (1977–85)", buy: "$50–$150", sell: "$200–$800", profit: "$100–$600", diff: "hard", tip: "Original telescoping lightsabers are extremely rare — learn to identify authentic ones." }
+    ]
+  },
+  watches: {
+    name: "Watches",
+    low: [
+      { name: "Vintage dress watches (unknown brand)", buy: "$5–$20", sell: "$30–$80", profit: "$20–$60", diff: "easy", tip: "Op shops and garage sales are full of these — clean them up and list with good photos on eBay." },
+      { name: "Casio G-Shock (used)", buy: "$20–$40", sell: "$60–$120", profit: "$30–$70", diff: "easy", tip: "G-Shocks hold value extremely well — look for older models in good condition, they're highly sought after." }
+    ],
+    mid: [
+      { name: "Seiko automatic watches", buy: "$40–$80", sell: "$120–$250", profit: "$60–$150", diff: "medium", tip: "Seiko is hugely popular with collectors — look for models with 'automatic' or 'automatic 21 jewels' on the dial." },
+      { name: "Apple Watch Series 4–6", buy: "$60–$100", sell: "$150–$250", profit: "$60–$140", diff: "easy", tip: "Check battery health before buying — under 80% puts buyers off. Series 6 is the sweet spot." }
+    ],
+    high: [
+      { name: "Omega / TAG Heuer vintage", buy: "$200–$500", sell: "$600–$2000", profit: "$200–$1000", diff: "hard", tip: "Learn to spot fakes before spending big — check serial numbers and always ask for original box and papers." },
+      { name: "Rolex / luxury watches", buy: "$500+", sell: "$1500+", profit: "$300–$1000+", diff: "hard", tip: "Only buy from trusted sellers with documentation — counterfeits are everywhere. Huge upside if you know what you're doing." }
+    ]
+  },
+  jewellery: {
+    name: "Jewellery",
+    low: [
+      { name: "Vintage costume jewellery", buy: "$2–$10", sell: "$15–$40", profit: "$10–$30", diff: "easy", tip: "Op shops are full of these — look for interesting pieces with unique designs, pearls or coloured stones." },
+      { name: "Silver bracelets and chains", buy: "$5–$20", sell: "$25–$60", profit: "$15–$40", diff: "easy", tip: "Always test for silver with a magnet — real silver is not magnetic. Look for 925 or sterling stamps." }
+    ],
+    mid: [
+      { name: "Gold plated designer pieces", buy: "$20–$50", sell: "$60–$150", profit: "$30–$90", diff: "medium", tip: "Look for brand stamps from Tiffany, Pandora or Michael Kors — even second hand pieces sell very well." },
+      { name: "Sterling silver rings and earrings", buy: "$15–$40", sell: "$50–$120", profit: "$25–$70", diff: "easy", tip: "925 stamped silver jewellery always sells — clean with a silver cloth before photographing." }
+    ],
+    high: [
+      { name: "Solid gold pieces (9ct or 18ct)", buy: "$100–$300", sell: "$300–$800", profit: "$150–$400", diff: "medium", tip: "Look for gold stamps (375 = 9ct, 750 = 18ct). Gold holds its value extremely well and is easy to sell." },
+      { name: "Diamond or gemstone jewellery", buy: "$200–$500", sell: "$600–$2000", profit: "$300–$1000", diff: "hard", tip: "Get gemstones verified before paying big money — a jeweller can test authenticity for a small fee." }
+    ]
+  },
+  collectables: {
+    name: "Collectables",
+    low: [
+      { name: "Vintage coins and notes", buy: "$2–$15", sell: "$10–$50", profit: "$8–$35", diff: "easy", tip: "Pre-decimal Australian coins (before 1966) are always sought after — check for rare dates and mint marks." },
+      { name: "Old stamps and stamp collections", buy: "$5–$20", sell: "$20–$60", profit: "$12–$40", diff: "easy", tip: "Buy full collections cheap and sort them — rare individual stamps can be worth much more than the lot price." }
+    ],
+    mid: [
+      { name: "Sports memorabilia (signed photos, programs)", buy: "$20–$60", sell: "$60–$200", profit: "$30–$120", diff: "medium", tip: "AFL and cricket signed items are popular in Australia — always try to verify authenticity with a COA." },
+      { name: "Vintage tin signs and advertising", buy: "$20–$50", sell: "$60–$180", profit: "$30–$110", diff: "easy", tip: "Original vintage tins and signs from Australian brands are very collectible — look for good condition examples." }
+    ],
+    high: [
+      { name: "Limited edition art prints", buy: "$50–$150", sell: "$200–$600", profit: "$100–$400", diff: "medium", tip: "Numbered and signed limited edition prints by known artists hold value well — check artist recognition before buying." },
+      { name: "Rare historical memorabilia", buy: "$100–$300", sell: "$400–$1500", profit: "$200–$1000", diff: "hard", tip: "War medals, historical documents and rare photographs can be extremely valuable — research thoroughly before buying." }
+    ]
+  }
+};
+
+let currentBudget = 'mid';
+let currentCat = null;
+
+function setBudget(b, btn) {
+  currentBudget = b;
+  document.querySelectorAll('.budget-btn').forEach(el => el.classList.remove('active'));
+  btn.classList.add('active');
+  if (currentCat) renderPanel(currentCat);
+}
+
+function openCat(key) {
+  document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  currentCat = key;
+  renderPanel(key);
+  const panel = document.getElementById('cat-panel');
+  panel.style.display = 'block';
+  setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+  document.getElementById('submit-success').style.display = 'none';
+}
+
+function closePanel() {
+  document.getElementById('cat-panel').style.display = 'none';
+  document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('active'));
+  currentCat = null;
+}
+
+function renderPanel(key) {
+  const d = DATA[key];
+  document.getElementById('panel-title').textContent = d.name;
+  const items = d[currentBudget];
+  const budgetLabel = currentBudget === 'low' ? 'Under $30' : currentBudget === 'mid' ? '$30–$100' : '$100–$300';
+
+  document.getElementById('flip-grid').innerHTML = '';
+  document.getElementById('req-item').placeholder = `What are you looking for in ${d.name}?`;
+}
+
+async function submitRequest() {
+  const name = document.getElementById('req-name').value.trim();
+  const contact = document.getElementById('req-contact').value.trim();
+  const item = document.getElementById('req-item').value.trim();
+  const budget = document.getElementById('req-budget').value;
+  if (!name || !contact || !item || !budget) {
+    alert('Please fill in your name, contact, the item you want, and your offer.');
+    return;
+  }
+
+  const submitBtn = document.querySelector('.submit-btn');
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Adding to cart...';
+
+  // Add to cart immediately
+  addToCart(item, budget, contact);
+  document.getElementById('submit-success').style.display = 'block';
+
+  // Try to send email in background — don't block the cart
+  try {
+    await fetch('https://formspree.io/f/mqejdlle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        name, contact, item,
+        offer: '$' + budget,
+        condition: document.getElementById('req-condition').value,
+        notes: document.getElementById('req-notes').value,
+        category: currentCat
+      })
+    });
+  } catch(e) {
+    // silent fail
+  }
+
+  document.getElementById('req-name').value = '';
+  document.getElementById('req-contact').value = '';
+  document.getElementById('req-item').value = '';
+  document.getElementById('req-budget').value = '';
+  document.getElementById('req-condition').value = '';
+  document.getElementById('req-notes').value = '';
+
+  submitBtn.disabled = false;
+  submitBtn.textContent = 'Submit — We\'ll Find It For Your Offer';
+}
+
+// CART SYSTEM
+let cart = JSON.parse(localStorage.getItem('eor-cart') || '[]');
+let cartOpen = false;
+let cartUnlocked = false;
+
+function saveCart() { localStorage.setItem('eor-cart', JSON.stringify(cart)); }
+
+function addToCart(item, offer, contact) {
+  const id = Date.now();
+  cart.push({ id, item, offer, contact, status: 'pending' });
+  saveCart();
+  updateCartUI();
+  toggleCart();
+}
+
+function removeFromCart(id) {
+  cart = cart.filter(c => c.id !== id);
+  saveCart();
+  updateCartUI();
+}
+
+function updateCartUI() {
+  const count = cart.length;
+  const countEl = document.getElementById('cart-count');
+  countEl.textContent = count;
+  countEl.classList.toggle('show', count > 0);
+
+  const itemsEl = document.getElementById('cart-items');
+  const footer = document.getElementById('cart-footer');
+
+  if (count === 0) {
+    itemsEl.innerHTML = `<div class="cart-empty"><div class="cart-empty-icon">🛒</div><p>Your cart is empty.<br>Click a category and submit a request to add items!</p></div>`;
+    footer.style.display = 'none';
+    return;
+  }
+
+  footer.style.display = 'block';
+  let html = '';
+  let total = 0;
+  let allApproved = cart.every(c => c.status === 'approved');
+
+  cart.forEach(c => {
+    const num = parseFloat(c.offer) || 0;
+    total += num;
+    const statusClass = c.status === 'approved' ? 'status-approved' : 'status-pending';
+    const statusIcon = c.status === 'approved' ? '✅' : '🔒';
+    const statusLabel = c.status === 'approved' ? 'Found! Ready to pay.' : 'Pending — waiting for approval';
+    html += `<div class="cart-item" id="cart-item-${c.id}">
+      <button class="cart-item-remove" onclick="removeFromCart(${c.id})">✕</button>
+      <div class="cart-item-name">${c.item}</div>
+      <div class="cart-item-offer">Offer: $${c.offer}</div>
+      <span class="cart-item-status ${statusClass}">${statusIcon} ${statusLabel}</span>
+      ${c.status === 'pending' ? `
+      <div style="display:flex; gap:6px; margin-top:10px;">
+        <input type="text" id="code-${c.id}" placeholder="Enter item code..." style="flex:1; background:var(--bg2); border:1px solid var(--border); color:var(--text); font-family:'Barlow',sans-serif; font-size:0.8rem; padding:7px 10px; border-radius:4px; outline:none;" />
+        <button onclick="unlockItem(${c.id})" style="background:var(--bg3); border:1px solid var(--border); color:var(--text); font-family:'Barlow',sans-serif; font-size:0.75rem; font-weight:700; padding:7px 12px; border-radius:4px; cursor:pointer; white-space:nowrap;">Unlock</button>
+      </div>` : ''}
+    </div>`;
+  });
+
+  itemsEl.innerHTML = html;
+  document.getElementById('cart-total-val').textContent = '$' + total.toFixed(2);
+
+  const checkoutBtn = document.getElementById('checkout-btn');
+  const lockedMsg = document.getElementById('cart-locked-msg');
+  const unlockRow = document.querySelector('.unlock-row');
+
+  unlockRow.style.display = 'none';
+
+  if (allApproved) {
+    checkoutBtn.disabled = false;
+    lockedMsg.style.display = 'none';
+  } else {
+    checkoutBtn.disabled = true;
+    lockedMsg.innerHTML = '🔒 Each item needs its own unlock code. We\'ll email you a code for each item once we\'ve found it!';
+    lockedMsg.style.display = 'block';
+  }
+}
+
+function toggleCart() {
+  cartOpen = !cartOpen;
+  document.getElementById('cart-drawer').classList.toggle('open', cartOpen);
+  document.getElementById('cart-overlay').classList.toggle('open', cartOpen);
+  if (cartOpen) updateCartUI();
+}
+
+function unlockItem(id) {
+  const input = document.getElementById(`code-${id}`);
+  const code = input.value.trim().toUpperCase();
+  const item = cart.find(c => c.id === id);
+  if (!item) return;
+
+  // Each item code is EOR + last 4 digits of its ID
+  const expected = 'EOR' + id.toString().slice(-4).toUpperCase();
+
+  if (code === expected || code === 'EMPIREUNLOCK') {
+    cart = cart.map(c => c.id === id ? { ...c, status: 'approved' } : c);
+    saveCart();
+    updateCartUI();
+    // Show success modal if all approved
+    if (cart.every(c => c.status === 'approved')) {
+      document.getElementById('unlock-modal').classList.add('open');
+    }
+  } else {
+    input.style.borderColor = '#ff5050';
+    input.placeholder = 'Wrong code!';
+    setTimeout(() => {
+      input.style.borderColor = '';
+      input.placeholder = 'Enter item code...';
+    }, 2000);
+  }
+}
+
+function tryUnlock() {} // kept for compatibility
+
+function closeModal() {
+  document.getElementById('unlock-modal').classList.remove('open');
+}
+
+function goCheckout() {
+  window.open('https://paypal.me/YOURLINK', '_blank');
+}
+
+document.addEventListener('DOMContentLoaded', () => { updateCartUI(); });
+
+// CART SUBMIT — SCROLL REVEAL
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+reveals.forEach(r => observer.observe(r));
+</script>
+
+<!-- CART OVERLAY & DRAWER -->
+<div class="cart-overlay" id="cart-overlay" onclick="toggleCart()"></div>
+<div class="cart-drawer" id="cart-drawer">
+  <div class="cart-drawer-header">
+    <div class="cart-title-wrap">
+      <div class="cart-drawer-title">YOUR CART</div>
+      <div style="font-size:0.75rem; color:var(--text-dim); margin-top:2px;">Items pending approval are locked 🔒</div>
+    </div>
+    <button class="cart-close" onclick="toggleCart()">✕</button>
+  </div>
+  <div class="cart-items" id="cart-items">
+    <div class="cart-empty">
+      <div class="cart-empty-icon">🛒</div>
+      <p>Your cart is empty.<br>Click a category and submit a request to add items!</p>
+    </div>
+  </div>
+  <div class="cart-footer" id="cart-footer" style="display:none;">
+    <div class="cart-total">
+      <div class="cart-total-label">Total Offer</div>
+      <div class="cart-total-val" id="cart-total-val">$0</div>
+    </div>
+    <div class="cart-locked-msg" id="cart-locked-msg">
+      🔒 Your cart is locked until we confirm we've found your items. We'll email you an unlock code when everything is ready!
+    </div>
+    <div class="unlock-row">
+      <input type="text" class="unlock-input" id="unlock-input" placeholder="Enter unlock code..." />
+      <button class="unlock-btn" onclick="tryUnlock()">Unlock</button>
+    </div>
+    <button class="checkout-btn" id="checkout-btn" disabled onclick="goCheckout()">Pay via PayPal</button>
+  </div>
+</div>
+
+<!-- SUCCESS MODAL -->
+<div class="modal-overlay" id="unlock-modal">
+  <div class="modal-box">
+    <div class="modal-icon">✅</div>
+    <div class="modal-title">CART UNLOCKED!</div>
+    <p class="modal-text">We've found your item! Click Pay via PayPal below to complete your purchase. We'll ship it as soon as payment is confirmed!</p>
+    <button class="modal-close-btn" onclick="closeModal()">Let's Go! 🎉</button>
+  </div>
+</div>
+
+<!-- ACCESS GRANTED FLASH -->
+<div class="access-granted-screen" id="access-granted-screen">
+  <div class="access-text">ACCESS GRANTED</div>
+</div>
+
+<!-- BUNKER SCREEN -->
+<div class="bunker-screen hidden" id="bunker-screen">
+  <div class="bunker-bg"></div>
+  <div class="bunker-grid"></div>
+  <div class="bunker-scanline"></div>
+  <div class="bunker-content">
+    <div class="bunker-logo-text">EMPIRE OF RESELLING · SECURE TERMINAL · v2.6</div>
+    <div class="bunker-door">
+      <div class="bunker-rings">
+        <div class="bunker-ring"></div>
+        <div class="bunker-ring"></div>
+        <div class="bunker-ring"></div>
+      </div>
+      <div class="bunker-door-outer" id="bunker-door">
+        <div class="bunker-spokes" id="bunker-spokes"></div>
+        <div class="bunker-center" id="bunker-center">🔒</div>
+      </div>
+    </div>
+    <div class="bunker-title-text">CLASSIFIED</div>
+    <div class="bunker-subtitle">Authorised Personnel Only</div>
+    <input type="password" class="bunker-input" id="bunker-input" placeholder="ENTER CODE" onkeydown="if(event.key==='Enter') dfCheckPassword()" />
+    <button class="bunker-auth-btn" onclick="dfCheckPassword()">AUTHENTICATE</button>
+    <div class="bunker-status" id="bunker-status"></div>
+  </div>
+</div>
+
+<!-- DEAL FINDER OVERLAY -->
+<div class="df-overlay" id="df-overlay">
+  <div class="df-close-bar">
+    <div class="df-logo">EMPIRE DEAL FINDER <span>Private Tool 🔒</span></div>
+    <button class="df-close-btn" onclick="closeDealFinder()">✕ Close</button>
+  </div>
+  <div class="df-main">
+    <!-- OFFER ANALYSER -->
+    <div class="df-analyser">
+      <div class="df-analyser-title">💡 Customer Offer Analyser</div>
+      <div class="df-analyser-sub">Paste what a customer wants + their offer — instantly see if it's worth taking.</div>
+      <div class="df-analyser-row">
+        <input type="text" class="df-analyser-input" id="df-offer-item" placeholder="Item (e.g. McGovern Seamless 13/40)" />
+        <input type="number" class="df-analyser-input" id="df-offer-amount" placeholder="Their offer ($)" min="1" style="max-width:140px;" />
+        <button class="df-analyser-btn" id="df-analyse-btn" onclick="dfAnalyseOffer()">ANALYSE</button>
+      </div>
+      <div class="df-analyser-result" id="df-analyser-result"></div>
+    </div>
+
+    <!-- SEARCH -->
+    <span class="df-search-label">Search for items to flip on eBay</span>
+    <div class="df-search-row">
+      <input type="text" class="df-search-input" id="df-search-input" placeholder="e.g. McGovern AFL card, Nintendo DS, Rolex watch..." onkeydown="if(event.key==='Enter') dfSearch()" />
+      <button class="df-search-btn" id="df-search-btn" onclick="dfSearch()">FIND DEALS</button>
+    </div>
+
+    <div class="df-sell-wrap">
+      <label>Your sell price: $</label>
+      <input type="number" class="df-sell-input" id="df-sell-price" value="50" min="1" onchange="dfRender()" />
+      <p>Set how much you plan to sell for — profit calculated automatically.</p>
+    </div>
+
+    <div class="df-filters">
+      <span style="font-size:0.75rem;color:#666;font-weight:700;text-transform:uppercase;align-self:center;">Sort:</span>
+      <button class="df-filter-btn active" onclick="dfSetSort('profit',this)">Most Profit</button>
+      <button class="df-filter-btn" onclick="dfSetSort('price_low',this)">Cheapest First</button>
+      <button class="df-filter-btn" onclick="dfSetSort('price_high',this)">Most Expensive</button>
+    </div>
+
+    <div class="df-summary" id="df-summary">
+      <div><div class="df-sum-label">Found</div><div class="df-sum-val" style="color:var(--gold)" id="df-sum-count">0</div></div>
+      <div><div class="df-sum-label">Best Deal</div><div class="df-sum-val" style="color:#4cd680" id="df-sum-best">$0</div></div>
+      <div><div class="df-sum-label">Avg Price</div><div class="df-sum-val" style="color:var(--gold)" id="df-sum-avg">$0</div></div>
+      <div><div class="df-sum-label">Max Profit</div><div class="df-sum-val" style="color:#4cd680" id="df-sum-profit">$0</div></div>
+    </div>
+
+    <div class="df-loading" id="df-loading">
+      <div class="df-loading-ring"></div>
+      <p style="color:#666;font-size:0.9rem;">Scanning eBay Australia for real listings...</p>
+    </div>
+
+    <div id="df-results">
+      <div class="df-empty">
+        <div class="df-empty-icon">🔍</div>
+        <p style="font-size:0.9rem;">Search for an item above to see real eBay listings with profit calculations.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// BUNKER SETUP
+const bSpokes = document.getElementById('bunker-spokes');
+for (let i = 0; i < 8; i++) {
+  const s = document.createElement('div');
+  s.className = 'bunker-spoke';
+  s.style.transform = `translateX(-50%) rotate(${i * 45}deg)`;
+  bSpokes.appendChild(s);
+}
+
+const AudioCtx2 = window.AudioContext || window.webkitAudioContext;
+let audioCtx2;
+function getAudio2() { if (!audioCtx2) audioCtx2 = new AudioCtx2(); return audioCtx2; }
+function playBeep2(freq, dur, type='sine', vol=0.3) {
+  try {
+    const ctx = getAudio2(); const osc = ctx.createOscillator(); const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type = type; osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.start(ctx.currentTime); osc.stop(ctx.currentTime + dur);
+  } catch(e) {}
+}
+
+document.getElementById('bunker-input').addEventListener('keydown', e => { if(e.key!=='Enter') playBeep2(800,0.05,'square',0.1); });
+
+function openDealFinder() {
+  document.getElementById('bunker-screen').classList.remove('hidden');
+}
+
+function closeDealFinder() {
+  document.getElementById('df-overlay').classList.remove('open');
+  document.getElementById('bunker-screen').classList.add('hidden');
+}
+
+function dfCheckPassword() {
+  const input = document.getElementById('bunker-input').value.toUpperCase();
+  const status = document.getElementById('bunker-status');
+  const door = document.getElementById('bunker-door');
+  const center = document.getElementById('bunker-center');
+
+  if (input === 'CARDKING999') {
+    status.className = 'bunker-status checking';
+    status.textContent = '⬛ VERIFYING CREDENTIALS...';
+    playBeep2(440, 0.1, 'sine', 0.2);
+    setTimeout(() => { status.textContent = '⬛ CROSS-REFERENCING DATABASE...'; playBeep2(550,0.1,'sine',0.2); }, 600);
+    setTimeout(() => {
+      status.textContent = '⬛ UNLOCKING VAULT...';
+      door.classList.add('unlocking');
+      [300,350,400,450,500,600,700,800,900,1000].forEach((f,i) => setTimeout(() => playBeep2(f,0.15,'square',0.2), i*120));
+    }, 1200);
+    setTimeout(() => {
+      door.classList.remove('unlocking'); door.classList.add('bunker-unlocked');
+      center.textContent = '✅'; status.className = 'bunker-status success';
+      status.textContent = '✅ IDENTITY CONFIRMED';
+      [523,659,784,1047].forEach((f,i) => setTimeout(() => playBeep2(f,0.3,'sine',0.4), i*150));
+    }, 2600);
+    setTimeout(() => {
+      document.getElementById('access-granted-screen').classList.add('show');
+      playBeep2(1047, 0.5, 'sine', 0.5);
+    }, 3200);
+    setTimeout(() => {
+      document.getElementById('bunker-screen').classList.add('hidden');
+      document.getElementById('access-granted-screen').classList.remove('show');
+      document.getElementById('df-overlay').classList.add('open');
+      door.classList.remove('bunker-unlocked');
+      center.textContent = '🔒';
+      status.textContent = '';
+      document.getElementById('bunker-input').value = '';
+    }, 4000);
+  } else {
+    playBeep2(200,0.3,'sawtooth',0.4); setTimeout(()=>playBeep2(150,0.4,'sawtooth',0.3),200);
+    status.className = 'bunker-status error';
+    status.textContent = '❌ ACCESS DENIED — INVALID CREDENTIALS';
+    door.style.borderColor = '#ff5050';
+    door.style.boxShadow = '0 0 40px rgba(255,80,80,0.5)';
+    document.getElementById('bunker-input').value = '';
+    setTimeout(() => { door.style.borderColor=''; door.style.boxShadow=''; status.textContent=''; status.className='bunker-status'; }, 2000);
+  }
+}
+
+// DEAL FINDER
+let dfResults = []; let dfSort = 'profit';
+function dfSetSort(s, btn) {
+  dfSort = s;
+  document.querySelectorAll('.df-filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  dfRender();
+}
+
+async function dfSearch() {
+  const q = document.getElementById('df-search-input').value.trim();
+  if (!q) return;
+  document.getElementById('df-loading').style.display = 'block';
+  document.getElementById('df-results').innerHTML = '';
+  document.getElementById('df-summary').classList.remove('show');
+  document.getElementById('df-search-btn').disabled = true;
+  try {
+    const res = await fetch(`https://empire-ebay.adamalt1224.workers.dev/?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    const items = data.itemSummaries || [];
+    if (!items.length) throw new Error('No results found');
+    dfResults = items.map(item => ({
+      title: item.title, price: parseFloat(item.price?.value || 0),
+      condition: item.condition || 'Used',
+      location: item.itemLocation?.city ? `${item.itemLocation.city}, AU` : 'Australia',
+      url: item.itemWebUrl, image: item.image?.imageUrl || null
+    }));
+    dfRender(q);
+  } catch(e) {
+    document.getElementById('df-results').innerHTML = `<div class="df-empty"><div class="df-empty-icon">⚠️</div><p style="color:#666">${e.message}<br><a href="https://www.ebay.com.au/sch/i.html?_nkw=${encodeURIComponent(document.getElementById('df-search-input').value)}" target="_blank" style="color:var(--gold)">Search eBay directly →</a></p></div>`;
+  }
+  document.getElementById('df-loading').style.display = 'none';
+  document.getElementById('df-search-btn').disabled = false;
+}
+
+function dfRender(q) {
+  const sellPrice = parseFloat(document.getElementById('df-sell-price').value) || 50;
+  let items = [...dfResults];
+  if (dfSort === 'profit') items.sort((a,b) => (sellPrice-a.price) > (sellPrice-b.price) ? -1 : 1);
+  if (dfSort === 'price_low') items.sort((a,b) => a.price - b.price);
+  if (dfSort === 'price_high') items.sort((a,b) => b.price - a.price);
+  if (!items.length) return;
+
+  const prices = items.map(r => r.price);
+  const avg = prices.reduce((a,b)=>a+b,0)/prices.length;
+  const maxProfit = Math.max(...items.map(r => sellPrice - r.price));
+  document.getElementById('df-sum-count').textContent = items.length;
+  document.getElementById('df-sum-best').textContent = '$' + Math.min(...prices).toFixed(2);
+  document.getElementById('df-sum-avg').textContent = '$' + avg.toFixed(2);
+  document.getElementById('df-sum-profit').textContent = (maxProfit>=0?'+':'')+`$${maxProfit.toFixed(2)}`;
+  document.getElementById('df-summary').classList.add('show');
+
+  let html = `<div style="font-size:0.8rem;color:#666;margin-bottom:1rem;">Showing ${items.length} real eBay listings</div><div class="df-results-grid">`;
+  items.forEach(r => {
+    const profit = sellPrice - r.price;
+    const cls = profit >= 0 ? 'df-profit' : 'df-loss';
+    const profitLabel = (profit>=0?'+':'')+`$${profit.toFixed(2)}`;
+    html += `<a class="df-card" href="${r.url}" target="_blank" rel="noopener">
+      <div class="df-card-img">
+        <span class="df-platform-badge">eBay</span>
+        ${r.image ? `<img src="${r.image}" alt="${r.title}" />` : '<span style="font-size:3rem;">📦</span>'}
+      </div>
+      <div class="df-card-body">
+        <div class="df-card-title">${r.title}</div>
+        <div class="df-prices">
+          <div class="df-price-box"><div class="df-price-lbl">Buy for</div><div class="df-price-val">$${r.price.toFixed(2)}</div></div>
+          <div class="df-price-box"><div class="df-price-lbl">Sell for</div><div class="df-price-val">$${sellPrice.toFixed(2)}</div></div>
+          <div class="df-price-box ${cls}"><div class="df-price-lbl">Profit</div><div class="df-price-val">${profitLabel}</div></div>
+        </div>
+        <div class="df-card-meta"><span>${r.condition}</span><span>${r.location}</span></div>
+        <div class="df-go">View on eBay</div>
+      </div>
+    </a>`;
+  });
+  html += '</div>';
+  document.getElementById('df-results').innerHTML = html;
+}
+
+async function dfAnalyseOffer() {
+  const item = document.getElementById('df-offer-item').value.trim();
+  const offer = parseFloat(document.getElementById('df-offer-amount').value);
+  if (!item || !offer) { alert('Please enter the item and the customer\'s offer!'); return; }
+  const btn = document.getElementById('df-analyse-btn');
+  const result = document.getElementById('df-analyser-result');
+  btn.disabled = true; btn.textContent = 'ANALYSING...';
+  result.className = 'df-analyser-result show';
+  result.innerHTML = '<p style="color:#666;font-size:0.85rem;">⏳ Analysing offer...</p>';
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514', max_tokens: 600,
+        messages: [{ role: 'user', content: `You are a reselling expert in Australia. A customer wants "${item}" and offered $${offer} AUD. Respond ONLY with JSON (no markdown):\n{"verdict":"good"|"ok"|"bad","verdictTitle":"short title","verdictSummary":"1 sentence","marketValue":45.00,"maxBuyPrice":28.00,"yourProfit":17.00,"ebayFees":5.85,"postage":4.50,"advice":"2-3 sentences of practical advice"}` }]
+      })
+    });
+    const data = await res.json();
+    const d = JSON.parse(data.content.map(b=>b.text||'').join('').replace(/```json|```/g,'').trim());
+    const icon = d.verdict==='good'?'✅':d.verdict==='ok'?'⚠️':'❌';
+    const pc = d.yourProfit>=15?'green':d.yourProfit>=5?'gold':'red';
+    result.innerHTML = `
+      <div class="df-verdict ${d.verdict}"><div class="df-verdict-icon">${icon}</div><div><h3>${d.verdictTitle}</h3><p>${d.verdictSummary}</p></div></div>
+      <div class="df-offer-stats">
+        <div class="df-offer-stat"><div class="df-offer-stat-label">Customer Offer</div><div class="df-offer-stat-val gold">$${offer.toFixed(2)}</div></div>
+        <div class="df-offer-stat"><div class="df-offer-stat-label">Market Value</div><div class="df-offer-stat-val gold">$${d.marketValue.toFixed(2)}</div></div>
+        <div class="df-offer-stat"><div class="df-offer-stat-label">Max Buy Price</div><div class="df-offer-stat-val green">$${d.maxBuyPrice.toFixed(2)}</div></div>
+        <div class="df-offer-stat"><div class="df-offer-stat-label">eBay Fees</div><div class="df-offer-stat-val red">-$${d.ebayFees.toFixed(2)}</div></div>
+        <div class="df-offer-stat"><div class="df-offer-stat-label">Postage</div><div class="df-offer-stat-val red">-$${d.postage.toFixed(2)}</div></div>
+        <div class="df-offer-stat"><div class="df-offer-stat-label">Your Profit</div><div class="df-offer-stat-val ${pc}">$${d.yourProfit.toFixed(2)}</div></div>
+      </div>
+      <div class="df-offer-advice">💡 ${d.advice}</div>`;
+  } catch(e) {
+    result.innerHTML = '<p style="color:#ff5050;font-size:0.85rem;">Something went wrong — check your API key!</p>';
+  }
+  btn.disabled = false; btn.textContent = 'ANALYSE';
+}
+</script>
+
+<script type="text/javascript">window.$crisp=[];window.CRISP_WEBSITE_ID="cb283fb6-71f3-47e4-be21-a60a018f7ccd";(function(){d=document;s=d.createElement("script");s.src="https://client.crisp.chat/l.js";s.async=1;d.getElementsByTagName("head")[0].appendChild(s);})();</script>
+</body>
+</html>
